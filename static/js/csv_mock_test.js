@@ -124,7 +124,6 @@
           var id = "q_" + q.id + "_" + letter;
           var label = el("label", { for: id, style: "display:block; margin: 4px 0; cursor:pointer;" });
           var input = el("input", { type: "radio", id: id, name: "q_" + q.id, value: letter });
-          if (idx === 0) input.required = true;
           label.appendChild(input);
           label.appendChild(document.createTextNode(" " + letter + ". " + options[letter]));
           wrap.appendChild(label);
@@ -220,12 +219,15 @@
       return;
     }
     var answers = buildAnswers(form);
-    if (Object.keys(answers).length !== state.questions.length) {
-      setStatus("error", "Please answer all questions before submitting.");
-      return;
-    }
-
-    setStatus("info", "Submitting answers...");
+    var answeredCount = Object.keys(answers).length;
+    var totalCount = (state.questions || []).length;
+    var unansweredCount = Math.max(0, totalCount - answeredCount);
+    setStatus(
+      "info",
+      unansweredCount > 0
+        ? ("Submitting... (" + answeredCount + "/" + totalCount + " answered; " + unansweredCount + " unanswered)")
+        : "Submitting answers..."
+    );
     disableForm(form);
 
     fetch(window.CSV_MOCK_API.submit, {
@@ -243,9 +245,6 @@
         if (!res.ok) {
           throw new Error((res.json && (res.json.error || res.json.message)) || "Failed to submit answers.");
         }
-        setStatus("success", "Submitted. Score: " + res.json.score_pct + "%");
-        showResult(res.json);
-
         // STEP 3: Trigger analytics refresh on the dashboard after test submission.
         try {
           localStorage.setItem("analytics_refresh_ts", String(Date.now()));
@@ -259,6 +258,19 @@
         } catch (e2) {
           // ignore
         }
+
+        setStatus("success", "Submitted. Redirecting to results...");
+        try {
+          var attemptId = res.json.attempt_id;
+          if (attemptId) {
+            window.location.assign("/mock_test_result/" + attemptId + "?src=csv");
+            return;
+          }
+        } catch (e0) {
+          // ignore and fall back to inline result view
+        }
+        setStatus("success", "Submitted. Score: " + res.json.score_pct + "%");
+        showResult(res.json);
       })
       .catch(function (err) {
         setStatus("error", err.message || "Failed to submit answers.");

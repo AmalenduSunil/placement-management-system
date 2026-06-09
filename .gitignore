@@ -9,3 +9,8 @@ instance/
 venv/
 .pytest_cache/
 logs/
+uploads/
+static/uploads/
+coverage.xml
+htmlcov/
+.coverage

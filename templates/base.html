@@ -37,5 +37,27 @@
             }
         });
     </script>
+    <script>
+        (function () {
+            var csrfToken = "{{ csrf_token | e }}";
+            if (!csrfToken) {
+                return;
+            }
+            document.addEventListener("DOMContentLoaded", function () {
+                document.querySelectorAll("form").forEach(function (form) {
+                    if (String(form.method).toLowerCase() !== "post") {
+                        return;
+                    }
+                    if (!form.querySelector("input[name='csrf_token']")) {
+                        var hidden = document.createElement("input");
+                        hidden.type = "hidden";
+                        hidden.name = "csrf_token";
+                        hidden.value = csrfToken;
+                        form.appendChild(hidden);
+                    }
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

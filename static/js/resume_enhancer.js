@@ -95,6 +95,15 @@
     });
   }
 
+  /* Download (TXT/PDF) - fill content at submit time */
+  document.querySelectorAll("form.js-resume-download-form").forEach(function (dlForm) {
+    dlForm.addEventListener("submit", function () {
+      var text = typeof window.RESUME_PLAIN_TEXT === "string" ? window.RESUME_PLAIN_TEXT : "";
+      var textarea = dlForm.querySelector("textarea[name='content']");
+      if (textarea) textarea.value = text || "";
+    });
+  });
+
   /* Auto-scroll to results */
   document.addEventListener("DOMContentLoaded", function () {
     var gauge = document.querySelector(".gauge-wrap");

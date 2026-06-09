@@ -1,0 +1,625 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{geometry}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{hyperref}
+
+\geometry{a4paper,left=1.25in,right=1in,top=1in,bottom=1in}
+\onehalfspacing
+\setlength{\parindent}{1cm}
+
+\titleformat{\chapter}[display]
+{\normalfont\Large\bfseries\centering}
+{\chaptertitlename\ \thechapter}{12pt}{\LARGE}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\footrulewidth}{0.6pt}
+\lhead{\small College of Engineering, Cherthala}
+\rhead{\small \nouppercase{\leftmark}}
+\cfoot{\thepage}
+
+\renewcommand{\figurename}{Fig.}
+\renewcommand\bibname{References}
+
+\lstdefinestyle{pms}{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape,
+  stringstyle=\ttfamily,
+  numbers=left,
+  numberstyle=\tiny,
+  stepnumber=1,
+  numbersep=8pt,
+  tabsize=4,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  captionpos=b
+}
+\lstset{style=pms}
+
+\begin{document}
+
+% ---------------------------
+% Title Page
+% ---------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1cm}
+{\Large \textbf{MINI PROJECT REPORT}}\\[0.3cm]
+ON\\[0.3cm]
+{\LARGE \textbf{Placement Management System}}\\[0.2cm]
+{\large \textbf{(placement\_management\_system)}}\\[0.5cm]
+{\large \textbf{Domain: Web Application / Database / Machine Learning}}\\[1.0cm]
+
+\begin{figure}[h]
+\centering
+\fbox{\rule{0pt}{2.2in}\rule{0.85\textwidth}{0pt}}
+\caption*{College/Project Logo (Placeholder)}
+\end{figure}
+
+\vfill
+{\large \textit{Submitted by}}\\[0.2cm]
+{\large \textbf{Student Name 1 (Reg. No.)}}\\
+{\large \textbf{Student Name 2 (Reg. No.)}}\\
+{\large \textbf{Student Name 3 (Reg. No.)}}\\[0.7cm]
+
+{\large \textit{in partial fulfillment of the requirements for the award of the degree of}}\\[0.2cm]
+{\Large \textbf{Bachelor of Technology}}\\[0.2cm]
+{\large \textbf{in}}\\[0.2cm]
+{\Large \textbf{Computer Science and Engineering}}\\[0.8cm]
+
+{\large \textbf{DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING}}\\
+{\large \textbf{COLLEGE OF ENGINEERING, CHERTHALA, ALAPPUZHA-688541}}\\
+{\large \textbf{APJ ABDUL KALAM TECHNOLOGICAL UNIVERSITY}}\\[0.3cm]
+{\large \textbf{MARCH 2026}}\\
+\end{center}
+\end{titlepage}
+
+% ---------------------------
+% Certificate Page
+% ---------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+{\large \textbf{DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING}}\\
+{\large \textbf{COLLEGE OF ENGINEERING, CHERTHALA, ALAPPUZHA-688541}}\\[0.6cm]
+\end{center}
+
+\begin{figure}[h]
+\centering
+\fbox{\rule{0pt}{1.5in}\rule{0.35\textwidth}{0pt}}
+\caption*{College Logo (Placeholder)}
+\end{figure}
+
+\begin{center}
+{\Large \textbf{CERTIFICATE}}\\[0.5cm]
+\end{center}
+
+\noindent
+This is to certify that the mini project report entitled \textbf{``Placement Management System''} is a bonafide record of the work carried out by \textbf{Student Name(s) (Register Number(s))}, Sixth Semester B.Tech students, under our guidance and supervision, in partial fulfillment of the requirements for the award of the degree \textbf{B.Tech in Computer Science and Engineering} of \textbf{APJ Abdul Kalam Technological University} during the academic year \textbf{2025--2026}.\\[1.0cm]
+
+\noindent
+\begin{tabular}{@{}p{0.32\textwidth}p{0.32\textwidth}p{0.32\textwidth}@{}}
+\textbf{Project Guide} & \textbf{Project Co-ordinator} & \textbf{Head of the Department}\\[0.9cm]
+\textbf{Name of Guide} & \textbf{Ms.\ Renjusha Aravind} & \textbf{Dr.\ Preetha Theresa Joy}\\
+Assistant Professor & Assistant Professor & Professor\\
+Dept.\ of CSE & Dept.\ of CSE & Dept.\ of CSE\\
+\end{tabular}
+\vfill
+\noindent \textbf{Place:} Cherthala \hfill \textbf{Date:} \rule{3.2cm}{0.4pt}
+\end{titlepage}
+
+% Roman page numbering for front matter
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% ---------------------------
+% Acknowledgement
+% ---------------------------
+\chapter*{Acknowledgement}
+\addcontentsline{toc}{chapter}{Acknowledgement}
+\thispagestyle{plain}
+We express our sincere gratitude to the Almighty for providing us the strength and guidance to complete this mini project successfully.
+We would like to thank our Principal and the management of College of Engineering, Cherthala for providing a conducive environment and facilities to carry out this work.
+
+We extend our heartfelt thanks to our Head of the Department \textbf{Dr.\ Preetha Theresa Joy} for her valuable support.
+We are grateful to our project coordinators \textbf{Ms.\ Renjusha Aravind} and \textbf{Mr.\ Gokul Viswanath} for their continuous encouragement.
+We express special thanks to our project guide \textbf{Name of Guide} for the timely suggestions, constructive feedback, and constant motivation throughout the project.
+
+Finally, we thank our classmates and friends for their cooperation and support during the development and documentation of the system.
+
+% ---------------------------
+% Declaration
+% ---------------------------
+\chapter*{Declaration}
+\addcontentsline{toc}{chapter}{Declaration}
+\thispagestyle{plain}
+We hereby declare that the mini project entitled \textbf{``Placement Management System''} is a bonafide work carried out by us during the academic year \textbf{2025--2026} under the guidance of \textbf{Name of Guide}, Assistant Professor, Department of Computer Science and Engineering, College of Engineering, Cherthala.
+This report has not been submitted previously for the award of any degree, diploma, fellowship, or any other similar title or recognition.
+
+\vspace{1.5cm}
+\begin{flushright}
+\textbf{Student Name(s)}\\
+\textbf{Register Number(s)}\\
+Date of Presentation: \rule{3.6cm}{0.4pt}
+\end{flushright}
+
+% ---------------------------
+% Abstract
+% ---------------------------
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\thispagestyle{plain}
+Campus placements involve multiple stakeholders, frequent communication, and strict eligibility rules. Manual workflows often lead to errors, delayed notifications, inconsistent records, and difficulty in tracking applications and outcomes.
+
+This project develops a web-based \textbf{Placement Management System} to streamline the end-to-end placement process for a college. The system provides role-based modules for administrators (TPO), students, and companies. Core functionalities include student profile and resume management, placement drive creation, eligibility checks (CGPA, department, year, arrears, skills), application submission, and status tracking with notifications.
+
+To improve trust and data quality, the system incorporates a \textbf{company verification and fraud-risk analysis} component. It combines rule-based checks (email/website/GST validation and duplicate detection) with a supervised machine learning model (Random Forest using \textit{Scikit-learn}) trained on company registration-related attributes to classify organizations into risk categories.
+
+The project is implemented using \textbf{Python (Flask)}, \textbf{SQLAlchemy} with \textbf{SQLite/MySQL}, and a responsive web interface built with \textbf{HTML, CSS, and JavaScript}. The system also supports generating downloadable PDF documents for selected reports/resume outputs.
+
+\clearpage
+
+% ---------------------------
+% Table of Contents and List of Figures
+% ---------------------------
+\tableofcontents
+\clearpage
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+\clearpage
+
+% Arabic page numbering for main matter
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% =====================================================
+% Chapters
+% =====================================================
+
+\chapter{Introduction}
+\section{Overview}
+Placement activities are a critical academic milestone for students and a key performance indicator for educational institutions. A digital platform can reduce administrative overhead, improve transparency, and provide students timely access to placement opportunities.
+
+\section{Motivation}
+The motivation behind this project is to centralize placement-related data (students, companies, drives, applications, and notifications) and enforce consistent eligibility criteria while maintaining auditability.
+
+\section{Scope}
+The system covers placement drive creation, student application management, automated eligibility checks, and company verification using a hybrid (rule-based + machine learning) approach.
+
+\chapter{Problem Statement}
+\section{Existing Challenges}
+In many institutions, placement information is managed using spreadsheets and informal messaging. This results in:
+\begin{itemize}
+  \item Inconsistent and duplicated records across departments.
+  \item Delayed communication of eligibility and drive updates.
+  \item Manual verification of company details and higher risk of fraudulent postings.
+  \item Limited visibility into application status and outcomes for students and TPO.
+\end{itemize}
+
+\section{Problem Definition}
+Design and implement a web-based Placement Management System that supports secure authentication, structured data storage, automated eligibility checks, application tracking, notifications, and company risk assessment using machine learning and validation rules.
+
+\chapter{Objectives}
+\section{Primary Objectives}
+\begin{itemize}
+  \item Provide a centralized platform for placement management.
+  \item Support role-based access control for admin and student users.
+  \item Automate placement eligibility checks using academic and skill criteria.
+  \item Enable students to upload and manage resumes and profiles.
+  \item Maintain application and placement status history for auditing.
+\end{itemize}
+
+\section{Secondary Objectives}
+\begin{itemize}
+  \item Perform company verification using GST/email/website checks.
+  \item Implement ML-based company risk classification using Scikit-learn.
+  \item Generate downloadable PDF reports where applicable.
+  \item Provide a clean, responsive, web-based user interface.
+\end{itemize}
+
+\chapter{Literature Survey}
+\section{Placement Management Portals}
+Existing placement portals typically focus on job posting and student applications, but often lack robust eligibility automation and verification features tailored to college processes.
+
+\section{Applicant Tracking Systems (ATS)}
+Commercial ATS solutions support workflow tracking and communication; however, they are not always aligned with institution-specific criteria and may require significant cost and customization.
+
+\section{Machine Learning for Risk Classification}
+ML models such as Random Forest and Support Vector Machines are widely used for classification tasks due to their ability to learn non-linear patterns and handle mixed feature types after suitable encoding.
+
+\section{Fraud Detection and Validation}
+Rule-based validation (format checking, domain checks, and duplicate detection) remains effective as a first line of defense, complementing ML predictions to reduce false positives and provide explainable signals.
+
+\chapter{Proposed System}
+\section{System Overview}
+The proposed system is a web application that provides:
+\begin{itemize}
+  \item Admin module for managing placement drives, companies, notifications, and reports.
+  \item Student module for profile completion, resume upload, viewing drives, and applying.
+  \item Company verification module with hybrid fraud-risk assessment.
+\end{itemize}
+
+\section{Key Features}
+\begin{itemize}
+  \item Student profile management (CGPA, arrears, skills, resume).
+  \item Placement drive creation with eligibility constraints.
+  \item Automated eligibility evaluation at application time.
+  \item Application tracking and notifications.
+  \item Company verification: GST/email/website checks and ML classification.
+  \item PDF generation for selected outputs (dependent on server libraries).
+\end{itemize}
+
+\section{System Architecture}
+\begin{figure}[h]
+\centering
+\fbox{\rule{0pt}{2.2in}\rule{0.85\textwidth}{0pt}}
+\caption{High-level system architecture}
+\label{fig:architecture}
+\end{figure}
+
+\chapter{Software and Hardware Requirements}
+\section{Software Requirements}
+\begin{table}[h]
+\centering
+\caption{Software requirements}
+\begin{tabular}{@{}p{0.35\textwidth}p{0.55\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Requirement} \\
+\midrule
+Backend & Python 3.x, Flask, SQLAlchemy \\
+Database & SQLite (development) / MySQL (production) \\
+Machine Learning & Scikit-learn, Pandas, NumPy, Joblib \\
+Frontend & HTML, CSS, JavaScript \\
+Optional Libraries & Flask-Mail, PyPDF2, python-docx, fpdf/fpdf2 \\
+OS & Windows/Linux \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hardware Requirements}
+\begin{table}[h]
+\centering
+\caption{Hardware requirements}
+\begin{tabular}{@{}p{0.35\textwidth}p{0.55\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Minimum Requirement} \\
+\midrule
+Processor & Dual-core 2.0 GHz or higher \\
+RAM & 4 GB (8 GB recommended) \\
+Storage & 2 GB free space (excluding datasets) \\
+Network & Internet for email/services (optional) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\chapter{System Design}
+\section{Use Case Diagram}
+\begin{figure}[h]
+\centering
+\fbox{\rule{0pt}{2.1in}\rule{0.82\textwidth}{0pt}}
+\caption{Use case diagram (Admin and Student)}
+\label{fig:usecase}
+\end{figure}
+
+\section{Database Design (ER Diagram)}
+\begin{figure}[h]
+\centering
+\fbox{\rule{0pt}{2.2in}\rule{0.85\textwidth}{0pt}}
+\caption{Entity-Relationship diagram}
+\label{fig:erd}
+\end{figure}
+
+\section{Core Entities}
+The major entities used in the system are \textit{Student}, \textit{Admin}, \textit{Placement}, \textit{PlacementApplication}, \textit{Company}, \textit{Notification}, and \textit{FraudDetectionRecord}.
+
+\section{Module Design}
+\begin{itemize}
+  \item \textbf{Authentication and Authorization:} Session-based login for admin and students.
+  \item \textbf{Placement Module:} Drive creation and constraints (department, year, CGPA, arrears, skills).
+  \item \textbf{Application Module:} Apply, shortlist, update status, track history.
+  \item \textbf{Verification Module:} Rule checks + ML classification for company risk.
+  \item \textbf{Resume Module:} Upload and optional text extraction and PDF generation.
+\end{itemize}
+
+\chapter{Implementation}
+\section{Technology Stack}
+\begin{itemize}
+  \item Backend: Python, Flask, SQLAlchemy
+  \item Database: SQLite/MySQL
+  \item Frontend: HTML, CSS, JavaScript
+  \item Machine Learning: Scikit-learn (Random Forest), Pandas, NumPy
+  \item Utilities: Flask-Mail, Joblib
+\end{itemize}
+
+\section{Eligibility Check Algorithm}
+\begin{algorithm}[h]
+\caption{Eligibility Check for a Placement Drive}
+\begin{algorithmic}[1]
+\Require Student profile $S$, Placement constraints $P$
+\Ensure \textbf{Eligible} / \textbf{Not Eligible} with reasons
+\State reasons $\gets$ empty list
+\If{$P.min\_cgpa$ is set and $S.cgpa < P.min\_cgpa$}
+  \State add ``CGPA below minimum'' to reasons
+\EndIf
+\If{$P.allowed\_year$ is set and $S.year \neq P.allowed\_year$}
+  \State add ``Year not allowed'' to reasons
+\EndIf
+\If{$P.max\_arrears$ is set and $S.arrears > P.max\_arrears$}
+  \State add ``Arrears exceed limit'' to reasons
+\EndIf
+\If{$P.department$ is set and $S.department \neq P.department$}
+  \State add ``Department not allowed'' to reasons
+\EndIf
+\If{reasons is empty}
+  \State \Return Eligible
+\Else
+  \State \Return Not Eligible with reasons
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\section{Company Verification Flow}
+The company verification component combines:
+\begin{itemize}
+  \item Format checks for email, website URL, and GST.
+  \item Domain analysis (disposable/public email domain detection).
+  \item Duplicate detection against existing company records.
+  \item ML prediction using encoded industry + registration attributes.
+\end{itemize}
+
+\section{Model Training}
+The ML model is trained offline using a labeled dataset of companies with status categories. The training pipeline performs feature engineering (GST length and validity flags), one-hot encodes industry, balances classes through oversampling, and trains a Random Forest classifier. The trained model and encoders are persisted using Joblib for inference at runtime.
+
+\chapter{Results}
+\section{Functional Results}
+The implemented system supports end-to-end workflows:
+\begin{itemize}
+  \item Admin can create and manage placement drives and view applications.
+  \item Students can update profiles, upload resumes, and apply for eligible drives.
+  \item Automated eligibility checks provide immediate feedback during application.
+  \item Company verification generates risk signals and stores analysis records.
+  \item PDF generation is available when optional dependencies are installed.
+\end{itemize}
+
+\section{Sample Output Screens}
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.48\textwidth}
+\centering
+\fbox{\rule{0pt}{1.6in}\rule{0.9\linewidth}{0pt}}
+\caption{Admin dashboard}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.48\textwidth}
+\centering
+\fbox{\rule{0pt}{1.6in}\rule{0.9\linewidth}{0pt}}
+\caption{Student drive listing}
+\end{subfigure}
+\caption{Sample UI screens (placeholders)}
+\label{fig:ui}
+\end{figure}
+
+\chapter{Sample Codes}
+
+\section{SQLAlchemy Model (Placement)}
+\begin{lstlisting}[language=Python,caption={Placement model (simplified)}]
+class Placement(db.Model):
+    __tablename__ = "placement"
+
+    placeid = db.Column(db.Integer, primary_key=True)
+    cmpname = db.Column(db.String(120), nullable=False)
+    role = db.Column(db.String(120), nullable=False)
+
+    # Eligibility constraints
+    min_cgpa = db.Column(db.Float, nullable=True)
+    department = db.Column(db.String(80), nullable=True)
+    allowed_year = db.Column(db.Integer, nullable=True)
+    max_arrears = db.Column(db.Integer, nullable=True)
+\end{lstlisting}
+
+\section{Eligibility Check (Core Logic)}
+\begin{lstlisting}[language=Python,caption={Eligibility check with academics and skill match (simplified)}]
+def check_eligibility(student, placement):
+    # Academic checks
+    if placement.min_cgpa is not None and (student.cgpa or 0) < placement.min_cgpa:
+        return False
+    if placement.department and (student.department or "") != placement.department:
+        return False
+    if placement.allowed_year and student.year != placement.allowed_year:
+        return False
+    if placement.max_arrears is not None and (student.number_of_arrears or 0) > placement.max_arrears:
+        return False
+
+    # Skill checks (minimum 60% match of required skills)
+    required = set(_split_skill_tokens(placement.required_technical_skills))
+    student_skills = set(_split_skill_tokens(student.technical_skills))
+    if required:
+        matched = len(required & student_skills)
+        if (matched / len(required)) * 100.0 < 60.0:
+            return False
+
+    return True
+\end{lstlisting}
+
+\section{Flask Route (Apply for Drive)}
+\begin{lstlisting}[language=Python,caption={Applying for a placement drive (simplified)}]
+@app.route("/apply/<int:placement_id>", methods=["POST"])
+def apply_placement(placement_id):
+    if "student_id" not in session:
+        return redirect(url_for("student_login"))
+
+    student = Student.query.filter_by(st_id=session["student_id"]).first()
+    placement = Placement.query.filter_by(placeid=placement_id).first()
+    if not student or not placement:
+        flash("Placement drive not found.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    if not student.has_complete_profile():
+        flash("Please complete your profile before applying.", "warning")
+        return redirect(url_for("edit_student", student_id=student.st_id))
+
+    if not check_eligibility(student, placement):
+        flash("You are not eligible for this drive.", "danger")
+        return redirect(url_for("student_dashboard"))
+
+    db.session.add(PlacementApplication(
+        student_id=student.st_id, placement_id=placement.placeid, status="Applied"
+    ))
+    db.session.commit()
+    flash("Application submitted successfully.", "success")
+    return redirect(url_for("student_dashboard"))
+\end{lstlisting}
+
+\section{Fraud Score Calculation (Company Verification)}
+\begin{lstlisting}[language=Python,caption={Fraud-score computation based on multiple checks (simplified)}]
+def calculate_fraud_score(checks):
+    score = 0
+    breakdown = []
+
+    def add(check, failed, points):
+        nonlocal score
+        if failed:
+            score += points
+            breakdown.append({"check": check, "points": points, "status": "FAIL"})
+        else:
+            breakdown.append({"check": check, "points": 0, "status": "PASS"})
+
+    add("Disposable Email", checks.get("disposable_email", {}).get("is_disposable"), 40)
+    add("Domain Blacklist", checks.get("domain_blacklist", {}).get("blacklisted"), 50)
+    add("SSL Certificate", not checks.get("ssl_certificate", {}).get("valid", True), 10)
+
+    normalized = min(100.0, float(score))
+    if normalized >= 70:
+        label = "fraud"
+    elif normalized >= 30:
+        label = "suspicious"
+    else:
+        label = "legitimate"
+
+    return {"score": normalized, "classification": label, "breakdown": breakdown}
+\end{lstlisting}
+
+\section{Email Notification (Flask-Mail)}
+\begin{lstlisting}[language=Python,caption={Sending an HTML email (simplified)}]
+def send_html_email(recipient, subject, html_body, text_body):
+    message = Message(
+        subject=subject,
+        recipients=[recipient],
+        body=text_body or "Please view this email in an HTML-supported client.",
+        html=html_body,
+        sender=app.config.get("MAIL_DEFAULT_SENDER"),
+    )
+    try:
+        mail.send(message)
+        return True
+    except Exception:
+        return False
+\end{lstlisting}
+
+\section{Resume Enhancer (Text Extraction)}
+\begin{lstlisting}[language=Python,caption={Extracting resume text from PDF/DOCX/TXT (simplified)}]
+def extract_resume_text(upload_file):
+    if not upload_file or not upload_file.filename:
+        return None, "Please upload a resume file."
+
+    filename = (upload_file.filename or "").lower()
+    if filename.endswith(".pdf"):
+        reader = PdfReader(upload_file)
+        resume_text = "\n".join((p.extract_text() or "") for p in reader.pages).strip()
+    elif filename.endswith(".docx"):
+        doc = Document(upload_file)
+        resume_text = "\n".join(p.text for p in doc.paragraphs).strip()
+    else:
+        resume_text = upload_file.read().decode("utf-8", errors="ignore").strip()
+
+    if not resume_text:
+        return None, "Uploaded file is empty."
+    return resume_text, None
+\end{lstlisting}
+
+\section{Machine Learning Inference (Company Risk)}
+\begin{lstlisting}[language=Python,caption={Building feature vector and predicting company status (simplified)}]
+import joblib
+import numpy as np
+import pandas as pd
+
+def build_feature_vector(company_name, industry, registration_no, gst_no):
+    model = joblib.load("company_model.pkl")
+    encoder = joblib.load("industry_encoder.pkl")
+    feature_names = joblib.load("industry_feature_names.pkl")
+
+    industry_df = pd.DataFrame([{"Industry": industry}])
+    try:
+        industry_encoded = np.asarray(encoder.transform(industry_df), dtype=float)
+    except ValueError:
+        industry_encoded = np.zeros((1, len(feature_names)), dtype=float)
+
+    has_ltd = 1 if ("Ltd" in (company_name or "") or "Pvt" in (company_name or "")) else 0
+    gst_len = len(str(gst_no or ""))
+    is_gst_valid = 1 if gst_len == 15 else 0
+
+    engineered = np.array([[float(registration_no or 0), float(gst_len), float(is_gst_valid), float(has_ltd)]])
+    X = np.hstack([industry_encoded, engineered])
+    return model, X
+
+def predict_company_status(company_name, industry, registration_no, gst_no):
+    model, X = build_feature_vector(company_name, industry, registration_no, gst_no)
+    pred = model.predict(X)[0]
+    status_encoder = joblib.load("status_label_encoder.pkl")
+    return status_encoder.inverse_transform([int(pred)])[0]
+\end{lstlisting}
+
+\section{Jinja2 Template Snippet (Apply Button)}
+\begin{lstlisting}[language=HTML,caption={Drive listing with apply action (simplified)}]
+<form method="POST" action="{{ url_for('apply_placement', placement_id=drive.placeid) }}">
+  {% if eligibility.eligible %}
+    <button type="submit" class="btn btn-primary">Apply Now</button>
+  {% else %}
+    <button type="button" class="btn btn-secondary" disabled>Not Eligible</button>
+  {% endif %}
+</form>
+\end{lstlisting}
+
+\chapter{Conclusion}
+The Placement Management System developed in this project provides a structured, secure, and efficient approach to manage campus placement activities. By centralizing placement data and automating eligibility checks, the system reduces manual effort and improves transparency for both students and administrators. The addition of hybrid company verification improves trust by combining validation rules with ML-based risk classification.
+
+\chapter{Future Scope}
+\begin{itemize}
+  \item Add company self-registration with verification workflows and approvals.
+  \item Integrate OTP/2FA and stronger audit trails for sensitive actions.
+  \item Add analytics dashboards for placement trends and outcomes.
+  \item Improve ML with richer features and continuous retraining.
+  \item Provide mobile-first enhancements and push notifications.
+\end{itemize}
+
+\chapter{References}
+\begin{thebibliography}{99}
+\bibitem{flask} Pallets Projects, \textit{Flask Documentation}. \url{https://flask.palletsprojects.com/}
+\bibitem{sqlalchemy} SQLAlchemy Authors, \textit{SQLAlchemy Documentation}. \url{https://docs.sqlalchemy.org/}
+\bibitem{sklearn} Pedregosa et al., ``Scikit-learn: Machine Learning in Python'', \textit{JMLR}, 2011.
+\bibitem{rf} Breiman, ``Random Forests'', \textit{Machine Learning}, 2001.
+\bibitem{owasp} OWASP Foundation, \textit{OWASP Top 10}. \url{https://owasp.org/www-project-top-ten/}
+\end{thebibliography}
+
+\end{document}

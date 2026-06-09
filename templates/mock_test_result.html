@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Mock Test Result - CEC{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+  <div class="header-section" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div style="text-align:left;">
+      <h2>{{ title or "Mock Test" }}</h2>
+      <p class="tagline" style="margin-bottom:0;">
+        {% if submitted_at %}<strong>Submitted:</strong> {{ submitted_at }}{% endif %}
+      </p>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <a href="{{ url_for('mock_tests') }}" class="dash-btn">&larr; Back to Tests</a>
+      <a href="{{ url_for('test_history') }}" class="dash-btn">History</a>
+    </div>
+  </div>
+
+  <div class="feature-card" style="text-align:left; margin-bottom: 14px;">
+    <h4 style="margin:0 0 10px 0;">Score Summary</h4>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+      <div class="dash-btn" style="cursor:default;">
+        Score: <strong>{{ score }}/{{ total_questions }}</strong>
+      </div>
+      {% if score_pct is defined %}
+      <div class="dash-btn" style="cursor:default;">
+        Percentage: <strong>{{ score_pct }}%</strong>
+      </div>
+      {% endif %}
+      <div class="dash-btn" style="cursor:default;">
+        Attempt ID: <strong>{{ attempt_id }}</strong>
+      </div>
+    </div>
+  </div>
+
+  {% if grouped_questions and section_order %}
+    {% for section_name in section_order %}
+      {% set section_questions = grouped_questions.get(section_name, []) %}
+      {% if section_questions %}
+      <div class="feature-card" style="text-align:left; margin-bottom: 14px;">
+        <h4 style="margin:0 0 10px 0;">{{ section_name }} ({{ section_questions|length }})</h4>
+      </div>
+      {% for q in section_questions %}
+      {% set border = "rgba(22, 163, 74, 0.55)" if q.is_correct else "rgba(220, 38, 38, 0.55)" %}
+      {% set bg = "rgba(22, 163, 74, 0.12)" if q.is_correct else "rgba(220, 38, 38, 0.12)" %}
+      <div class="feature-card" style="text-align:left; margin-bottom: 14px; border: 1px solid {{ border }}; background: {{ bg }};">
+        <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start;">
+          <div style="flex:1;">
+            <p style="margin:0 0 10px 0;"><strong>Q{{ q.num }}. {{ q.question_text }}</strong></p>
+            <div style="opacity:0.95; line-height:1.75;">
+              <div><strong>A.</strong> {{ (q.options or {}).get("A", "") }}</div>
+              <div><strong>B.</strong> {{ (q.options or {}).get("B", "") }}</div>
+              <div><strong>C.</strong> {{ (q.options or {}).get("C", "") }}</div>
+              <div><strong>D.</strong> {{ (q.options or {}).get("D", "") }}</div>
+            </div>
+          </div>
+          <div style="min-width: 220px;">
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div class="dash-btn" style="cursor:default; white-space:normal;">
+                Your Answer: <strong>{{ q.student_answer if q.student_answer else "Not answered" }}</strong>
+              </div>
+              <div class="dash-btn" style="cursor:default; white-space:normal;">
+                Correct Answer: <strong>{{ q.correct_answer if q.correct_answer else "N/A" }}</strong>
+              </div>
+              {% if q.is_correct %}
+              <div class="dash-btn" style="cursor:default; border:none; background: rgba(22, 163, 74, 0.25);">
+                <strong>Correct</strong>
+              </div>
+              {% else %}
+              <div class="dash-btn" style="cursor:default; border:none; background: rgba(220, 38, 38, 0.25);">
+                <strong>Incorrect</strong>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+    {% endfor %}
+  {% elif questions %}
+    {% for q in questions %}
+    {% set border = "rgba(22, 163, 74, 0.55)" if q.is_correct else "rgba(220, 38, 38, 0.55)" %}
+    {% set bg = "rgba(22, 163, 74, 0.12)" if q.is_correct else "rgba(220, 38, 38, 0.12)" %}
+    <div class="feature-card" style="text-align:left; margin-bottom: 14px; border: 1px solid {{ border }}; background: {{ bg }};">
+      <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start;">
+        <div style="flex:1;">
+          <p style="margin:0 0 10px 0;"><strong>Q{{ q.num }}. {{ q.question_text }}</strong></p>
+          <div style="opacity:0.95; line-height:1.75;">
+            <div><strong>A.</strong> {{ (q.options or {}).get("A", "") }}</div>
+            <div><strong>B.</strong> {{ (q.options or {}).get("B", "") }}</div>
+            <div><strong>C.</strong> {{ (q.options or {}).get("C", "") }}</div>
+            <div><strong>D.</strong> {{ (q.options or {}).get("D", "") }}</div>
+          </div>
+        </div>
+        <div style="min-width: 220px;">
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="dash-btn" style="cursor:default; white-space:normal;">
+              Your Answer: <strong>{{ q.student_answer if q.student_answer else "Not answered" }}</strong>
+            </div>
+            <div class="dash-btn" style="cursor:default; white-space:normal;">
+              Correct Answer: <strong>{{ q.correct_answer if q.correct_answer else "N/A" }}</strong>
+            </div>
+            {% if q.is_correct %}
+            <div class="dash-btn" style="cursor:default; border:none; background: rgba(22, 163, 74, 0.25);">
+              <strong>Correct</strong>
+            </div>
+            {% else %}
+            <div class="dash-btn" style="cursor:default; border:none; background: rgba(220, 38, 38, 0.25);">
+              <strong>Incorrect</strong>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="feature-card" style="text-align:left;">
+      <p style="margin:0;">No question details available for this attempt.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

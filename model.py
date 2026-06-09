@@ -1,3 +1,4 @@
+from datetime import datetime
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
@@ -35,6 +36,8 @@ class Student(db.Model):
     internship_experience = db.Column(db.Text, nullable=True)
     certifications = db.Column(db.Text, nullable=True)
     resume_pdf_path = db.Column(db.String(255), nullable=True)
+    password_reset_token = db.Column(db.String(255), nullable=True)
+    password_reset_token_created_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=db.func.now())
 
     def missing_profile_fields(self):

@@ -1,4 +1,6 @@
 import os
+import secrets
+from datetime import timedelta
 
 
 def _load_local_env():
@@ -31,13 +33,23 @@ class Config:
     - SQLite: sqlite:///placement_db_sqlite3.db
     - MySQL:  mysql+pymysql://user:password@localhost:3306/placement_db
     """
-    SECRET_KEY = os.getenv("SECRET_KEY", "my_super_secret_key")
-    
+    DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
+    SECRET_KEY = os.getenv("SECRET_KEY")
+    if not SECRET_KEY and DEBUG:
+        SECRET_KEY = secrets.token_urlsafe(32)
+    if not SECRET_KEY:
+        raise RuntimeError("SECRET_KEY must be configured in environment variables.")
+
     # Database Configuration
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL", "sqlite:///placement_db_sqlite3.db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", "Lax")
+    SESSION_COOKIE_SECURE = not DEBUG
+    PERMANENT_SESSION_LIFETIME = timedelta(days=7)
+    MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", str(5 * 1024 * 1024)))
     
     # MySQL-specific connection pooling (ignored for SQLite)
     SQLALCHEMY_ENGINE_OPTIONS = {
@@ -47,7 +59,7 @@ class Config:
         "max_overflow": 20,     # Maximum overflow connections
     }
     DEBUG = os.getenv("FLASK_DEBUG", "1") == "1"
-    MAIL_HOST = os.getenv("MAIL_HOST", os.getenv("MAIL_SERVER", ""))
+    MAIL_HOST = os.getenv("MAIL_HOST", os.getenv("MAIL_SERVER", "")).strip()
     MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
     MAIL_USERNAME = os.getenv("MAIL_USERNAME", "").strip()
     # Gmail App Passwords are often copied with spaces; normalize them.
@@ -55,8 +67,15 @@ class Config:
     MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "1") == "1"
     MAIL_USE_SSL = os.getenv("MAIL_USE_SSL", "0") == "1"
     MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER", "").strip()
+    if not MAIL_DEFAULT_SENDER:
+        MAIL_DEFAULT_SENDER = MAIL_USERNAME
+    # Sensible default for Gmail when host isn't configured.
+    if (not MAIL_HOST) and MAIL_USERNAME.lower().endswith("@gmail.com"):
+        MAIL_HOST = "smtp.gmail.com"
+
     # Flask-Mail canonical keys (kept in sync with existing MAIL_* env keys)
     MAIL_SERVER = MAIL_HOST
+    MAIL_DEBUG = os.getenv("MAIL_DEBUG", "1" if DEBUG else "0") == "1"
     MAIL_MAX_EMAILS = int(os.getenv("MAIL_MAX_EMAILS", "20"))
     MAIL_SUPPRESS_SEND = os.getenv("MAIL_SUPPRESS_SEND", "0") == "1"
     COLLEGE_NAME = os.getenv("COLLEGE_NAME", "CEC Placement Administration")

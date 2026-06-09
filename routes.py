@@ -77,10 +77,22 @@ def _safe_float(value):
         return None
 
 
+def _clear_login_sessions():
+    session.pop("admin_id", None)
+    session.pop("student_id", None)
+
+
 def _admin_login_redirect():
     if "admin_id" not in session:
         flash("Admin login required.", "warning")
         return redirect(url_for("admin_login"))
+    return None
+
+
+def _student_login_redirect():
+    if "student_id" not in session:
+        flash("Student login required.", "warning")
+        return redirect(url_for("student_login"))
     return None
 
 
@@ -97,12 +109,18 @@ def _extract_resume_text(upload_file):
         return None, "Please upload a resume file."
 
     filename = (upload_file.filename or "").lower()
+    upload_file.seek(0)
+    header = upload_file.read(16)
+    upload_file.seek(0)
+
     if filename.endswith((".txt", ".md")):
         try:
             resume_text = upload_file.read().decode("utf-8", errors="ignore").strip()
         except Exception:
             return None, "Could not read text file. Please upload a valid TXT/MD file."
     elif filename.endswith(".pdf"):
+        if not header.startswith(b"%PDF"):
+            return None, "Uploaded file is not a valid PDF."
         PdfReader = _try_get_pdf_reader()
         if PdfReader is None:
             return None, "PDF support is not installed on the server. Install PyPDF2 and try again."
@@ -113,6 +131,8 @@ def _extract_resume_text(upload_file):
         except Exception:
             return None, "Could not read PDF file. Please upload a valid PDF."
     elif filename.endswith(".docx"):
+        if not header.startswith(b"PK"):
+            return None, "Uploaded file is not a valid DOCX."
         Document = _try_get_docx_document()
         if Document is None:
             return None, "DOCX support is not installed on the server. Install python-docx and try again."
@@ -1621,7 +1641,11 @@ def _password_reset_serializer():
 
 def _generate_password_reset_token(student):
     serializer = _password_reset_serializer()
-    return serializer.dumps({"st_id": student.st_id, "email": student.email})
+    token = serializer.dumps({"st_id": student.st_id, "email": student.email})
+    student.password_reset_token = token
+    student.password_reset_token_created_at = datetime.utcnow()
+    db.session.commit()
+    return token
 
 
 def _verify_password_reset_token(token, max_age_seconds=1800):
@@ -1639,8 +1663,14 @@ def _verify_password_reset_token(token, max_age_seconds=1800):
         return None, "invalid"
 
     student = Student.query.filter_by(st_id=st_id, email=email).first()
-    if not student:
+    if not student or not student.password_reset_token:
         return None, "invalid"
+    if student.password_reset_token != token:
+        return None, "invalid"
+    if student.password_reset_token_created_at is not None:
+        token_age = datetime.utcnow() - student.password_reset_token_created_at
+        if token_age.total_seconds() > max_age_seconds:
+            return None, "expired"
 
     return student, ""
 
@@ -1832,8 +1862,10 @@ def student_login():
         student = Student.query.filter_by(email=email).first()
 
         if student and check_password_hash(student.password, password):
-            _log_login_event("student", email, True)
+            _clear_login_sessions()
             session["student_id"] = student.st_id
+            session.permanent = True
+            _log_login_event("student", email, True)
             return redirect(url_for("student_dashboard"))
 
         _log_login_event("student", email, False)
@@ -1920,6 +1952,8 @@ def student_reset_password(token):
             return render_template("reset_password.html", token=token)
 
         student.password = generate_password_hash(password)
+        student.password_reset_token = None
+        student.password_reset_token_created_at = None
         db.session.commit()
 
         if session.get("student_id") == student.st_id:
@@ -2272,7 +2306,116 @@ def resume_download():
 
     content = request.form.get("content", "")
     filename = request.form.get("filename", "enhanced_resume.txt")
-    safe_name = secure_filename(filename) or "enhanced_resume.txt"
+    fmt = (request.form.get("format") or "").strip().lower()
+
+    safe_name = secure_filename(filename) or "enhanced_resume"
+    wants_pdf = fmt == "pdf" or safe_name.lower().endswith(".pdf")
+
+    if wants_pdf:
+        try:
+            from fpdf import FPDF  # type: ignore
+        except Exception:
+            flash("PDF download is not available. Install fpdf2 (or fpdf) on the server.", "warning")
+            return redirect(url_for("resume_enhancer"))
+
+        if not safe_name.lower().endswith(".pdf"):
+            safe_name = safe_name.rsplit(".", 1)[0] + ".pdf"
+
+        class _CustomPDF(FPDF):
+            def footer(self):
+                self.set_y(-15)
+                self.set_font("Helvetica", "I", 8)
+                self.set_text_color(160, 160, 160)
+                self.cell(0, 10, f"Page {self.page_no()}", align="C")
+
+        pdf = _CustomPDF()
+        pdf.set_auto_page_break(auto=True, margin=15)
+        pdf.set_margins(15, 15, 15)
+        pdf.add_page()
+
+        # Replace common unicode characters with ASCII equivalents for core fonts.
+        content2 = content or ""
+        content2 = content2.replace("─", "").replace("—", "-").replace("–", "-").replace("\r", "")
+        content2 = content2.replace("✓", "V").replace("✗", "X").replace("•", "-")
+        content2 = content2.replace("“", "\"").replace("”", "\"").replace("‘", "'").replace("’", "'")
+
+        safe_content = content2.encode("latin-1", "replace").decode("latin-1")
+        lines = [line.strip() for line in safe_content.split("\n")]
+
+        headers = {
+            "PROFESSIONAL SUMMARY",
+            "TECHNICAL SKILLS",
+            "EXPERIENCE & INTERNSHIPS",
+            "PROJECTS",
+            "EDUCATION",
+            "CERTIFICATIONS & ACHIEVEMENTS",
+        }
+
+        name = lines[0] if len(lines) > 0 and lines[0] else "Curriculum Vitae"
+        contact_line = lines[1] if len(lines) > 1 else ""
+
+        pdf.set_font("Helvetica", "B", 22)
+        pdf.set_text_color(33, 37, 41)
+        pdf.cell(0, 10, name, ln=True, align="C")
+
+        if contact_line:
+            pdf.set_font("Helvetica", "", 10)
+            pdf.set_text_color(108, 117, 125)
+            pdf.cell(0, 6, contact_line, ln=True, align="C")
+
+        pdf.ln(4)
+
+        body_lines = lines[2:] if len(lines) > 2 else []
+        for line in body_lines:
+            line = (line or "").strip()
+            if not line:
+                continue
+
+            if line in headers:
+                pdf.ln(5)
+                pdf.set_font("Helvetica", "B", 13)
+                pdf.set_text_color(44, 62, 80)
+                pdf.cell(0, 8, line, ln=True, align="L")
+
+                # Underline
+                y = pdf.get_y()
+                left = pdf.l_margin
+                right = pdf.w - pdf.r_margin
+                pdf.set_draw_color(200, 200, 200)
+                pdf.set_line_width(0.3)
+                pdf.line(left, y, right, y)
+                pdf.ln(4)
+                continue
+
+            if line.startswith("-"):
+                pdf.set_font("Helvetica", "", 11)
+                pdf.set_text_color(51, 51, 51)
+                pdf.set_x(pdf.l_margin + 5)
+                pdf.multi_cell(0, 6, txt="- " + line[1:].strip())
+                pdf.set_x(pdf.l_margin)
+                continue
+
+            pdf.set_font("Helvetica", "", 11)
+            pdf.set_text_color(51, 51, 51)
+            pdf.multi_cell(0, 6, txt=line)
+            pdf.ln(1)
+
+        out = pdf.output(dest="S")
+        if isinstance(out, (bytes, bytearray)):
+            pdf_bytes = bytes(out)
+        else:
+            pdf_bytes = str(out).encode("latin-1")
+
+        import io
+        from flask import send_file
+
+        return send_file(
+            io.BytesIO(pdf_bytes),
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name=safe_name,
+        )
+
     if not safe_name.lower().endswith(".txt"):
         safe_name = f"{safe_name}.txt"
 
@@ -2546,9 +2689,11 @@ def submit_test(test_id):
     score = 0
     section_totals = {key: 0 for key in ("Aptitude", "Logical", "Technical", "Coding")}
     section_scores = {key: 0 for key in ("Aptitude", "Logical", "Technical", "Coding")}
+    submitted_answers = {}
 
     for q in questions:
         student_answer = request.form.get(f"q{q.id}")
+        submitted_answers[str(q.id)] = (student_answer or "").strip().upper()
         section = _normalize_test_section(getattr(q, "section", None)) or "Technical"
         if section not in section_totals:
             section = "Technical"
@@ -2600,18 +2745,200 @@ def submit_test(test_id):
 
     flash(f"Your Score: {score}/{len(questions)}", "success")
 
+    # Cache answers + question ids for the detailed results page without changing DB schema.
+    try:
+        cache_key = f"mock_result_{result.id}"
+        session[cache_key] = {
+            "test_id": int(test_id),
+            "source": source or "legacy",
+            "question_ids": [int(qid) for qid in selected_ids],
+            "answers": submitted_answers,
+        }
+
+        keep = session.get("mock_result_attempt_ids") or []
+        keep = [int(x) for x in keep if str(x).isdigit()]
+        if int(result.id) not in keep:
+            keep.append(int(result.id))
+        keep = keep[-5:]
+        session["mock_result_attempt_ids"] = keep
+        for k in list(session.keys()):
+            if not str(k).startswith("mock_result_"):
+                continue
+            try:
+                attempt_id = int(str(k).split("_")[-1])
+            except Exception:
+                continue
+            if attempt_id not in keep:
+                session.pop(k, None)
+    except Exception:
+        pass
+
+    return redirect(url_for("mock_test_result", attempt_id=result.id))
+
+
+@app.route("/mock_test_result/<int:attempt_id>")
+def mock_test_result(attempt_id):
+    if "student_id" not in session:
+        return redirect(url_for("student_login"))
+
+    _ensure_mock_test_schema()
+    student_id = int(session["student_id"])
+
+    src = (request.args.get("src") or "").strip().lower()
+
+    def _as_letter(value):
+        value = (value or "").strip().upper()
+        return value if value in {"A", "B", "C", "D"} else ""
+
+    def _group_question_views(views):
+        out = {"Aptitude": [], "Logical": [], "Technical": [], "Coding": []}
+        for item in views or []:
+            section = (item.get("section") or "").strip()
+            if section not in out:
+                section = "Technical"
+            out[section].append(item)
+        return out
+
+    section_order = ["Aptitude", "Logical", "Technical", "Coding"]
+
+    # DB mock test (TestResult + Question/QuestionBank)
+    db_result = None
+    if src != "csv":
+        db_result = TestResult.query.filter_by(id=attempt_id, student_id=student_id).first()
+
+    if db_result:
+        cache = session.get(f"mock_result_{attempt_id}") or {}
+        cached_source = (cache.get("source") or "").strip().lower()
+        question_ids = [qid for qid in (cache.get("question_ids") or []) if isinstance(qid, int)]
+        answers = cache.get("answers") or {}
+
+        test = MockTest.query.get(db_result.test_id)
+
+        ordered_questions = []
+        if question_ids:
+            fetched = []
+            if cached_source == "legacy":
+                fetched = Question.query.filter(Question.id.in_(question_ids)).all()
+            elif cached_source == "bank":
+                fetched = QuestionBank.query.filter(QuestionBank.id.in_(question_ids)).all()
+            else:
+                fetched = Question.query.filter(Question.id.in_(question_ids)).all()
+                if len(fetched) != len(set(question_ids)):
+                    fetched = QuestionBank.query.filter(QuestionBank.id.in_(question_ids)).all()
+                    cached_source = "bank"
+
+            by_id = {q.id: q for q in fetched}
+            for qid in question_ids:
+                q = by_id.get(qid)
+                if q is not None:
+                    ordered_questions.append(q)
+        else:
+            # Backward-compatible fallback: show all legacy questions linked to the test.
+            ordered_questions = Question.query.filter_by(test_id=db_result.test_id).order_by(Question.id.asc()).all()
+            cached_source = "legacy"
+
+        question_views = []
+        for idx, q in enumerate(ordered_questions, start=1):
+            student_answer = _as_letter(answers.get(str(q.id)))
+            correct_answer = _as_letter(getattr(q, "correct_answer", ""))
+            question_views.append(
+                {
+                    "num": idx,
+                    "id": q.id,
+                    "section": _normalize_test_section(getattr(q, "section", None)) or "Technical",
+                    "question_text": getattr(q, "question_text", ""),
+                    "options": {
+                        "A": getattr(q, "option_a", ""),
+                        "B": getattr(q, "option_b", ""),
+                        "C": getattr(q, "option_c", ""),
+                        "D": getattr(q, "option_d", ""),
+                    },
+                    "student_answer": student_answer,
+                    "correct_answer": correct_answer,
+                    "is_correct": bool(student_answer and correct_answer and student_answer == correct_answer),
+                }
+            )
+
+        return render_template(
+            "mock_test_result.html",
+            source="db",
+            attempt_id=attempt_id,
+            title=(test.title if test else "Mock Test"),
+            submitted_at=db_result.submitted_at,
+            score=db_result.score or 0,
+            total_questions=db_result.total_questions or len(question_views),
+            questions=question_views,
+            grouped_questions=_group_question_views(question_views),
+            section_order=section_order,
+        )
+
+    # CSV mock test (CsvMockTestAttempt)
+    csv_attempt = None
+    if src != "db":
+        csv_attempt = CsvMockTestAttempt.query.filter_by(id=attempt_id, student_id=student_id).first()
+
+    if not csv_attempt:
+        flash("Mock test result not found.", "warning")
+        return redirect(url_for("mock_tests"))
+
+    try:
+        questions = json.loads(csv_attempt.questions_json or "[]")
+        answer_key = json.loads(csv_attempt.answer_key_json or "{}")
+        answers = json.loads(csv_attempt.answers_json or "{}")
+    except Exception:
+        flash("Unable to load mock test answers right now.", "danger")
+        return redirect(url_for("mock_tests"))
+
+    question_views = []
+    for idx, q in enumerate(questions or [], start=1):
+        qid = q.get("id")
+        if not qid:
+            continue
+        student_answer = _as_letter((answers or {}).get(qid))
+        correct_answer = _as_letter((answer_key or {}).get(qid))
+        options = q.get("options") or {}
+        question_views.append(
+            {
+                "num": idx,
+                "id": qid,
+                "section": _normalize_test_section(q.get("section")) or "Technical",
+                "question_text": q.get("question_text") or "",
+                "options": {
+                    "A": options.get("A", ""),
+                    "B": options.get("B", ""),
+                    "C": options.get("C", ""),
+                    "D": options.get("D", ""),
+                },
+                "student_answer": student_answer,
+                "correct_answer": correct_answer,
+                "is_correct": bool(student_answer and correct_answer and student_answer == correct_answer),
+            }
+        )
+
+    # Match the "attend" UI ordering: grouped by section order with stable in-section ordering.
+    section_rank = {name: i for i, name in enumerate(section_order)}
+    question_views = sorted(
+        question_views,
+        key=lambda item: (
+            section_rank.get(item.get("section") or "Technical", 99),
+            int(item.get("num") or 0),
+        ),
+    )
+    for i, item in enumerate(question_views, start=1):
+        item["num"] = i
+
     return render_template(
-        "test_result.html",
-        score=score,
-        total_questions=len(questions),
-        aptitude_score=aptitude_score,
-        aptitude_total=aptitude_total,
-        technical_score=technical_score,
-        technical_total=technical_total,
-        logical_score=section_scores["Logical"],
-        logical_total=section_totals["Logical"],
-        coding_score=section_scores["Coding"],
-        coding_total=section_totals["Coding"],
+        "mock_test_result.html",
+        source="csv",
+        attempt_id=attempt_id,
+        title="CSV Mock Test",
+        submitted_at=csv_attempt.submitted_at,
+        score=int(csv_attempt.correct_count or 0),
+        total_questions=int(csv_attempt.total_questions or len(question_views) or 0),
+        score_pct=float(csv_attempt.score_pct or 0.0),
+        questions=question_views,
+        grouped_questions=_group_question_views(question_views),
+        section_order=section_order,
     )
 
 
@@ -2894,8 +3221,10 @@ def admin_login():
         admin = Admin.query.filter_by(email=email).first()
 
         if admin and check_password_hash(admin.password, password):
-            _log_login_event("admin", email, True)
+            _clear_login_sessions()
             session["admin_id"] = admin.ad_id
+            session.permanent = True
+            _log_login_event("admin", email, True)
             return redirect(url_for("admin_dashboard"))
 
         _log_login_event("admin", email, False)
@@ -3401,17 +3730,28 @@ def admin_add_company():
 
     if _should_spawn_background_tasks():
         payload_copy = copy.deepcopy(payload)
-        thread = threading.Thread(
-            target=_run_company_fraud_analysis_background,
-            args=(company.id, fraud_record.id, payload_copy),
-            daemon=True,
+        if app.config.get("DEBUG", False):
+            thread = threading.Thread(
+                target=_run_company_fraud_analysis_background,
+                args=(company.id, fraud_record.id, payload_copy),
+                daemon=True,
+            )
+            thread.start()
+            flash(
+                "Company added.\nFraud analysis is running in the background; refresh in a few seconds for results.",
+                "info",
+            )
+        else:
+            _run_company_fraud_analysis_background(company.id, fraud_record.id, payload_copy)
+            flash(
+                "Company added. Fraud analysis has completed and the status has been updated.",
+                "success",
+            )
+    else:
+        flash(
+            "Company added. Fraud analysis will run shortly.",
+            "info",
         )
-        thread.start()
-
-    flash(
-        "Company added.\nFraud analysis is running in the background; refresh in a few seconds for results.",
-        "info",
-    )
 
     return redirect(url_for("admin_companies"))
 

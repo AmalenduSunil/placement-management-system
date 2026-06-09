@@ -152,12 +152,20 @@
         <textarea readonly style="min-height: 360px;">{{ result.plain_text }}</textarea>
       </div>
       <div class="actions-row">
-        <form method="POST" action="{{ url_for('resume_download') }}" style="display:inline;">
-          <input type="hidden" name="content" value="{{ result.plain_text }}">
-          <input type="hidden" name="filename"
-            value="enhanced_resume_{{ result.role_display | replace(' ', '_') | lower }}.txt">
+        <form method="POST" action="{{ url_for('resume_download') }}" style="display:inline;" class="js-resume-download-form">
+          <textarea name="content" style="display:none;"></textarea>
+          <input type="hidden" name="format" value="txt">
+          <input type="hidden" name="filename" value="enhanced_resume_{{ result.role_display | replace(' ', '_') | lower }}.txt">
           <button type="submit" class="dash-btn" style="border:none; cursor:pointer;">
-            <i class="bi bi-download"></i> Download
+            <i class="bi bi-download"></i> Download TXT
+          </button>
+        </form>
+        <form method="POST" action="{{ url_for('resume_download') }}" style="display:inline;" class="js-resume-download-form">
+          <textarea name="content" style="display:none;"></textarea>
+          <input type="hidden" name="format" value="pdf">
+          <input type="hidden" name="filename" value="enhanced_resume_{{ result.role_display | replace(' ', '_') | lower }}.pdf">
+          <button type="submit" class="dash-btn" style="border:none; cursor:pointer; background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.25);">
+            <i class="bi bi-filetype-pdf"></i> Download PDF
           </button>
         </form>
         <button class="dash-btn" type="button" id="copyBtn"
@@ -189,4 +197,3 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/resume_enhancer.js') }}"></script>
 {% endblock %}
-

@@ -1,9 +1,10 @@
 import os
+import secrets
 import time
 from collections import deque
 from datetime import datetime, timedelta
 
-from flask import Flask, g, request
+from flask import Flask, g, request, session, abort
 from flask_mail import Mail
 from werkzeug.security import generate_password_hash
 from sqlalchemy import inspect, text
@@ -116,6 +117,10 @@ def run_startup_migrations():
             statements.append("ALTER TABLE students ADD COLUMN certifications TEXT")
         if "resume_pdf_path" not in columns:
             statements.append("ALTER TABLE students ADD COLUMN resume_pdf_path VARCHAR(255)")
+        if "password_reset_token" not in columns:
+            statements.append("ALTER TABLE students ADD COLUMN password_reset_token VARCHAR(255)")
+        if "password_reset_token_created_at" not in columns:
+            statements.append("ALTER TABLE students ADD COLUMN password_reset_token_created_at DATETIME")
         if "created_at" not in columns:
             statements.append("ALTER TABLE students ADD COLUMN created_at DATETIME")
 
@@ -324,6 +329,30 @@ def create_app():
 
     db.init_app(app)
     mail.init_app(app)
+
+    @app.context_processor
+    def inject_csrf_token():
+        token = session.get("csrf_token")
+        if not token:
+            token = secrets.token_urlsafe(32)
+            session["csrf_token"] = token
+        return {"csrf_token": token}
+
+    @app.before_request
+    def validate_csrf_token():
+        if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+            return
+
+        if request.path.startswith("/api/"):
+            return
+
+        token = (
+            request.form.get("csrf_token")
+            or request.headers.get("X-CSRFToken")
+            or request.headers.get("X-CSRF-Token")
+        )
+        if not token or token != session.get("csrf_token"):
+            abort(400, "Invalid CSRF token.")
 
     @app.before_request
     def track_request_start():
